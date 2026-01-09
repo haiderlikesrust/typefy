@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: keyboard-tek-backend
+    ports:
+      - "7002:7002"
+    environment:
+      - NODE_ENV=production
+      - PORT=7002
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:7001}
+      # Add your environment variables here or use env_file
+      # - OPENAI_API_KEY=${OPENAI_API_KEY}
+      # - HELIUS_API_KEY=${HELIUS_API_KEY}
+      # - SOLANA_PRIVATE_KEY=${SOLANA_PRIVATE_KEY}
+      # - SOLANA_NETWORK=${SOLANA_NETWORK}
+      # - ADMIN_SECRET=${ADMIN_SECRET}
+    env_file:
+      - ./backend/.env
+    volumes:
+      - ./backend/database:/app/database
+    restart: unless-stopped
+    networks:
+      - keyboard-tek-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:7002/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:7002}
+    container_name: keyboard-tek-frontend
+    ports:
+      - "7001:7001"
+    environment:
+      - NODE_ENV=production
+      - PORT=7001
+      - HOSTNAME=0.0.0.0
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:7002}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks:
+      - keyboard-tek-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:7001', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  keyboard-tek-network:
+    driver: bridge
+

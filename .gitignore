@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.local
+.env.production
+.DS_Store
+*.log
+dist/
+build/
+.next/
+backend/database/*.db
+backend/database/*.db-journal
+.vscode/
+.idea/
+
